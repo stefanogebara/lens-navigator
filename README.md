@@ -1,73 +1,98 @@
-# Welcome to your Lovable project
+# Lens Navigator
 
-## Project info
+Lens Navigator is an AI-powered investment analysis tool that uses a 4-lens framework to provide comprehensive analysis of potential investments. The application integrates with Zapier to connect to OpenAI's Deep Research model, offering in-depth analysis through four different perspectives: Skeptical, Contrarian, Optimistic, and CFO.
 
-**URL**: https://lovable.dev/projects/bf36df75-a331-4572-bbbd-e5b3ed2b209d
+## Features
 
-## How can I edit this code?
+- **4-Lens Analysis Framework**: Analyze investments from multiple perspectives
+- **Zapier Integration**: Connect to OpenAI's Deep Research model via Zapier webhooks
+- **Document Upload**: Include documents in your analysis for more context
+- **Apple-Inspired UI**: Clean, modern interface following Apple's Human Interface Guidelines
+- **Dark Mode Support**: Toggle between light and dark themes
+- **Responsive Design**: Works on desktop and mobile devices
 
-There are several ways of editing your application.
+## Getting Started
 
-**Use Lovable**
+### Prerequisites
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/bf36df75-a331-4572-bbbd-e5b3ed2b209d) and start prompting.
+- Node.js 18 or higher
+- npm or bun package manager
+- A Zapier account with webhooks configured for OpenAI Deep Research
 
-Changes made via Lovable will be committed automatically to this repo.
+### Installation
 
-**Use your preferred IDE**
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/lens-navigator.git
+   cd lens-navigator
+   ```
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
 
-Follow these steps:
+4. Start the local CORS proxy (for local development):
+   ```bash
+   npm run proxy
+   ```
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+## Deployment
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+### Vercel Deployment
 
-# Step 3: Install the necessary dependencies.
-npm i
+The easiest way to deploy Lens Navigator is with Vercel:
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+1. Import your GitHub repository to Vercel
+2. Configure the project with these settings:
+   - Framework Preset: Vite
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+   - Install Command: `npm install`
+   - Root Directory: `./`
+3. Click "Deploy"
+
+For detailed deployment instructions, see [VERCEL_DEPLOYMENT_STEPS.md](VERCEL_DEPLOYMENT_STEPS.md).
+
+## Configuration
+
+### Zapier Webhooks
+
+The application is configured to use Zapier webhooks for connecting to OpenAI's Deep Research model. Update the webhook URLs in `src/lib/zapier-lens-urls.ts`:
+
+```typescript
+const PROD_URLS = {
+  Skeptical: 'https://hooks.zapier.com/hooks/catch/YOUR_ID/YOUR_HOOK/',
+  Contrarian: 'https://hooks.zapier.com/hooks/catch/YOUR_ID/YOUR_HOOK/',
+  Optimistic: 'https://hooks.zapier.com/hooks/catch/YOUR_ID/YOUR_HOOK/',
+  CFO: 'https://hooks.zapier.com/hooks/catch/YOUR_ID/YOUR_HOOK/',
+  Unified: 'https://hooks.zapier.com/hooks/catch/YOUR_ID/YOUR_HOOK/'
+};
 ```
 
-**Edit a file directly in GitHub**
+## Architecture
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+- **React**: Frontend framework for UI components
+- **Vite**: Build tool for fast development
+- **Tailwind CSS**: Utility-first CSS framework for styling
+- **Framer Motion**: Animation library for UI interactions
+- **Zapier Webhooks**: Integration point for OpenAI Deep Research API
 
-**Use GitHub Codespaces**
+## Contributing
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Contributions are welcome! Please feel free to submit a Pull Request.
 
-## What technologies are used for this project?
+## License
 
-This project is built with:
+This project is licensed under the MIT License - see the LICENSE file for details.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Acknowledgements
 
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/bf36df75-a331-4572-bbbd-e5b3ed2b209d) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+- OpenAI for the Deep Research API
+- Zapier for webhook integration
+- Apple Human Interface Guidelines for design inspiration

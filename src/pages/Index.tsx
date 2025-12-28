@@ -1,16 +1,187 @@
-import { useState } from "react"
-import { AnalysisForm } from "@/components/AnalysisForm"
-import { LensAnalysis, LensResult } from "@/components/LensAnalysis"
-import { ICReport } from "@/components/ICReport"
-import { FundMetrics } from "@/components/FundMetrics"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Brain, Target, TrendingUp } from "lucide-react"
-import { toast } from "@/hooks/use-toast"
+import React, { useState } from 'react'
+import { motion } from 'framer-motion'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { 
+  TrendingUp, 
+  TrendingDown, 
+  DollarSign, 
+  Users, 
+  Target,
+  Brain,
+  Zap,
+  Eye,
+  TrendingUp as TrendingUpIcon,
+  Calculator,
+  CheckCircle,
+  XCircle,
+  AlertCircle
+} from 'lucide-react'
+import { ExpandableLensBox } from '@/components/ExpandableLensBox'
+import { AppleSidebar } from '@/components/AppleSidebar'
+import { BackgroundExtensionCard } from '@/components/BackgroundExtensionCard'
+import { AppleBackgroundExtension } from '@/components/AppleBackgroundExtension'
+import { AnalysisForm } from '@/components/AnalysisForm'
+import { DeepResearchAnalysis } from '@/components/DeepResearchAnalysis'
+import { DeepResearchReport } from '@/components/DeepResearchReport'
+import { useDeepResearch } from '@/hooks/use-deep-research'
+import { useZapierDeepResearch, ZapierLensResult } from '@/hooks/use-zapier-deepresearch'
 
-const Index = () => {
-  const [currentAnalysis, setCurrentAnalysis] = useState<{
+// Apple-style Lens Item Component
+import { LucideIcon } from 'lucide-react';
+
+interface LensItemProps {
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  colorClass: string;
+  previewContent: string;
+}
+
+const LensItem: React.FC<LensItemProps> = ({ 
+  title, 
+  description, 
+  icon: Icon, 
+  colorClass, 
+  previewContent 
+}) => {
+  const [isHovered, setIsHovered] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  
+  // Map Tailwind color classes to Apple system colors
+  const colorMap: Record<string, { bg: string, text: string }> = {
+    'bg-destructive/10': { 
+      bg: 'rgba(255, 59, 48, 0.1)', 
+      text: 'rgb(255, 59, 48)' 
+    },
+    'bg-warning/10': { 
+      bg: 'rgba(255, 149, 0, 0.1)', 
+      text: 'rgb(255, 149, 0)' 
+    },
+    'bg-success/10': { 
+      bg: 'rgba(52, 199, 89, 0.1)', 
+      text: 'rgb(52, 199, 89)' 
+    },
+    'bg-primary/10': { 
+      bg: 'rgba(0, 122, 255, 0.1)', 
+      text: 'rgb(0, 122, 255)' 
+    }
+  };
+  
+  const appleColor = colorMap[colorClass] || { bg: 'rgba(0, 122, 255, 0.1)', text: 'rgb(0, 122, 255)' };
+  
+  return (
+    <>
+      <motion.div
+        className="mb-3 last:mb-0 cursor-pointer rounded-xl overflow-hidden"
+        style={{ 
+          backgroundColor: appleColor.bg,
+          border: `1px solid ${appleColor.text}10`,
+        }}
+        whileHover={{ 
+          y: -2,
+          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)'
+        }}
+        whileTap={{ scale: 0.98 }}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onClick={() => setIsSidebarOpen(true)}
+      >
+        <div className="flex items-center space-x-4 p-4">
+          <div 
+            className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
+            style={{ 
+              backgroundColor: `${appleColor.text}15`,
+            }}
+          >
+            <Icon className="h-5 w-5" style={{ color: appleColor.text }} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p 
+              style={{ 
+                fontFamily: "'SF Pro Text', -apple-system, BlinkMacSystemFont, sans-serif",
+                fontSize: '15px',
+                fontWeight: 600,
+                letterSpacing: '-0.01em',
+                color: 'rgba(0, 0, 0, 0.9)',
+                marginBottom: '4px'
+              }}
+              className="dark:text-white"
+            >
+              {title}
+            </p>
+            <p 
+              style={{ 
+                fontFamily: "'SF Pro Text', -apple-system, BlinkMacSystemFont, sans-serif",
+                fontSize: '13px',
+                letterSpacing: '-0.01em',
+                color: 'rgba(0, 0, 0, 0.65)',
+                margin: 0
+              }}
+              className="dark:text-gray-300"
+            >
+              {description}
+            </p>
+          </div>
+        </div>
+      </motion.div>
+      
+      {/* Apple-style sidebar with background extension effect */}
+      <AppleSidebar
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+        title={title}
+        description={description}
+        icon={Icon}
+        colorClass={colorClass}
+        content={previewContent}
+      />
+    </>
+  );
+};
+
+// Lens preview content
+const LENS_PREVIEWS = {
+  skeptical: `You are an independent AI Investment Analyst for a Latin America-focused early-stage venture capital firm.
+
+Focus Areas: Pattern recognition from failures, red flags, challenging assumptions
+
+Specific Instructions: Apply your experience from hundreds of failed startups. Look for classic failure modes: founder disputes, market timing issues, fake moats. Question everything. Default to skepticism. Ask the hard questions others avoid.`,
+
+  contrarian: `You are an independent AI Investment Analyst for a Latin America-focused early-stage venture capital firm.
+
+Focus Areas: Unconventional insights, market misconceptions, hidden value
+
+Specific Instructions: Challenge the consensus view. Find insights others miss. Identify common investor biases. Uncover hidden strengths or weaknesses. Explore contrarian theses. Prioritize intellectual honesty over popular narratives.`,
+
+  optimistic: `You are an independent AI Investment Analyst for a Latin America-focused early-stage venture capital firm.
+
+Focus Areas: Growth potential, market opportunity, founder vision
+
+Specific Instructions: Adopt a founder-like optimism. Envision the best-case scenario. Focus on market tailwinds, team strengths, and business model advantages. Identify the path to a 100x outcome. Emphasize potential over problems.`,
+
+  cfo: `You are an independent AI Investment Analyst for a Latin America-focused early-stage venture capital firm.
+
+Focus Areas: Unit economics, burn rate, financial sustainability
+
+Specific Instructions: Obsess over unit economics, CAC payback periods, LTV/CAC ratios, gross margins, contribution margins, burn rate, and runway. Model different growth scenarios and their cash needs. Flag any financial red flags immediately.`
+};
+
+// Mock data for demonstration
+const mockCompanyData = {
+  companyName: 'Caveo',
+  targetValuation: 40,
+  sector: 'Fintech',
+  stage: 'Series A',
+  location: 'São Paulo, Brazil',
+  description: 'Digital banking platform for small businesses in Latin America'
+}
+
+interface AnalysisData {
     companyName: string
-    targetValuation?: string
+  targetValuation: string
     files: File[]
     prompts: {
       skeptical: string
@@ -18,287 +189,435 @@ const Index = () => {
       optimistic: string
       cfo: string
     }
-  } | null>(null)
+}
   
-  const [lensResults, setLensResults] = useState<LensResult[]>([])
+const Index = () => {
+  const [currentAnalysis, setCurrentAnalysis] = useState<typeof mockCompanyData | null>(null)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
-
-  // Mock full analysis text - this would come from OpenAI API
-  const mockFullAnalysis = `Axenya Exit Scenario Valuation and Investment Classification
-
-Section 10 — Valuation Scenario Table
-We model five potential exit outcomes for Axenya, each with an estimated probability and exit valuation, based on Latin American healthtech trends, comparable exits, and Axenya's fundamentals:
-
-Write-Off (Failure) – P = 20%, Exit Value = $0M. Axenya fails to achieve scale or monetization and runs out of funding. This could occur if its value proposition (reducing employers' health costs) doesn't pan out or if competition overtakes it. Latin America's volatile macro environment (e.g. economic downturn or regulatory hurdles) could also force a shutdown.
-
-Bear Case (Soft Landing) – P = 25%, Exit Value ≈ $10M. Axenya achieves only modest traction and is acquired in a small-scale M&A (essentially a "talent/tech acquisition" or sale of a small client portfolio). In this scenario, perhaps Axenya serves only on the order of ~50–100k lives and can't differentiate much beyond a typical broker.
-
-Base Case (Average Success) – P = 25%, Exit Value ≈ $75M. Axenya grows into a leading niche player in Brazil (and possibly one other market), securing a few hundred thousand covered lives (e.g. 200–500k lives) and demonstrating some cost savings for clients.
-
-Bull Case (High Success) – P = 20%, Exit Value ≈ $200M. Axenya becomes a dominant corporate health-tech platform in Latin America, serving on the order of ~1 million lives across multiple countries. It demonstrates robust clinical outcomes and significant cost reductions for employers.
-
-Moonshot (Transformational Outcome) – P = 10%, Exit Value ≈ $500M. Axenya achieves a step-change success, emerging as the "Accolade of Latin America" – a platform serving several million lives across LatAm with demonstrable impact on healthcare quality and costs.
-
-Weighted Valuation Total (WVT): Taking the probability-weighted sum of these scenarios:
-Write-Off: 20% * $0 = $0
-Bear: 25% * $10M = $2.5M
-Base: 25% * $75M = $18.8M
-Bull: 20% * $200M = $40.0M
-Moonshot: 10% * $500M = $50.0M
-WVT ≈ $111M
-
-Section 11 — Investment Decision
-Recommendation: No (at the likely valuation) – with conditions. Axenya has an intriguing model at the intersection of corporate benefits, AI health management, and insurance brokerage, addressing a real pain point (skyrocketing health costs with 25% of Brazilians in private plans). However, our analysis indicates that unless we can invest at a quite low valuation, the risk-adjusted return may not clear our hurdle.
-
-Investment range: We would invest at ≤ ~$15M post-money valuation; we would pass at > ~$40M post-money.
-
-Key sensitivity: The biggest swing factor is Axenya's demonstrated ability to scale its cost-saving outcomes. If Axenya can prove that its model consistently yields substantially lower claims inflation, our confidence in the bull/moonshot scenarios would rise.
-
-Conviction level: Medium. We have moderate conviction in this analysis – we are confident about the broad market opportunity but the uncertainties are significant: execution risks in emerging markets, the need to influence entrenched insurers, and competition from well-funded local peers all temper our enthusiasm.`
-
-  // Real Azure OpenAI analysis implementation
-  const runAnalysis = async (data: { 
-    companyName: string; 
-    targetValuation: string; 
-    files: File[];
-    prompts: {
-      skeptical: string
-      contrarian: string
-      optimistic: string
-      cfo: string
+  const [isAnalysisComplete, setIsAnalysisComplete] = useState(false)
+  const [deepResearchResult, setDeepResearchResult] = useState<string | null>(null)
+  
+  const { startResearch, isLoading: isDeepResearchLoading } = useDeepResearch()
+  
+  // Initialize Zapier Deep Research hook
+  const { 
+    runUnifiedAnalysis: runZapierAnalysis, 
+    loading: isZapierLoading,
+    error: zapierError,
+    result: zapierResult
+  } = useZapierDeepResearch({
+    onComplete: (result: ZapierLensResult) => {
+      handleDeepResearchComplete(result.content)
+    },
+    onError: (error) => {
+      setDeepResearchResult(`Error: ${error}`)
+      setIsAnalysisComplete(false)
+      setIsAnalyzing(false)
     }
-  }) => {
-    setCurrentAnalysis(data)
+  })
+  
+  // Initialize theme from localStorage or system preference
+  React.useEffect(() => {
+    // Check if user has previously set theme
+    const savedTheme = localStorage.getItem('theme');
+    
+    if (savedTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else if (savedTheme === 'light') {
+      document.documentElement.classList.remove('dark');
+    } else {
+      // Check system preference
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+      }
+    }
+  }, [])
+
+  // Run unified 4-lens deep research analysis
+  const runUnifiedAnalysis = async (data: AnalysisData) => {
     setIsAnalyzing(true)
     
-    // Initialize results with pending status
-    const initialResults: LensResult[] = [
-      {
-        lens: "Skeptical",
-        recommendation: "No",
-        entryRange: "≤ $15M / > $40M",
-        conviction: "Medium",
-        keySensitivity: "Needs validated savings at scale",
-        scenarios: {
-          writeOff: { probability: 20, value: "$0" },
-          bear: { probability: 30, value: "$50M" },
-          base: { probability: 25, value: "$150M" },
-          bull: { probability: 20, value: "$400M" },
-          moonshot: { probability: 5, value: "$1B" }
-        },
-        weightedValuation: "$140M",
-        fullAnalysis: mockFullAnalysis,
-        status: "pending"
-      },
-      {
-        lens: "Contrarian", 
-        recommendation: "Yes",
-        entryRange: "≤ $20M / > $35M",
-        conviction: "High",
-        keySensitivity: "Early AI moat in underpenetrated segment",
-        scenarios: {
-          writeOff: { probability: 15, value: "$0" },
-          bear: { probability: 25, value: "$80M" },
-          base: { probability: 30, value: "$200M" },
-          bull: { probability: 25, value: "$500M" },
-          moonshot: { probability: 5, value: "$1.2B" }
-        },
-        weightedValuation: "$190M",
-        fullAnalysis: mockFullAnalysis.replace("Recommendation: No", "Recommendation: Yes").replace("Skeptical", "Contrarian"),
-        status: "pending"
-      },
-      {
-        lens: "Optimistic",
-        recommendation: "Strong Yes", 
-        entryRange: "≤ $25M / > $40M",
-        conviction: "High",
-        keySensitivity: "LatAm insurer demand + cross-border TAM",
-        scenarios: {
-          writeOff: { probability: 10, value: "$0" },
-          bear: { probability: 20, value: "$100M" },
-          base: { probability: 30, value: "$300M" },
-          bull: { probability: 30, value: "$800M" },
-          moonshot: { probability: 10, value: "$2B" }
-        },
-        weightedValuation: "$340M",
-        fullAnalysis: mockFullAnalysis.replace("Recommendation: No", "Recommendation: Strong Yes").replace("Skeptical", "Optimistic"),
-        status: "pending"
-      },
-      {
-        lens: "CFO",
-        recommendation: "Yes",
-        entryRange: "≤ $18M / > $38M", 
-        conviction: "Medium",
-        keySensitivity: "CAC payback ≤ 6 months, LTV ≥ 4x CAC",
-        scenarios: {
-          writeOff: { probability: 18, value: "$0" },
-          bear: { probability: 32, value: "$70M" },
-          base: { probability: 28, value: "$180M" },
-          bull: { probability: 18, value: "$450M" },
-          moonshot: { probability: 4, value: "$900M" }
-        },
-        weightedValuation: "$165M",
-        fullAnalysis: mockFullAnalysis.replace("Recommendation: No", "Recommendation: Yes").replace("Skeptical", "CFO"),
-        status: "pending"
-      }
-    ]
-    
-    setLensResults(initialResults)
-
-    // Run actual Azure OpenAI analysis for each lens
-    const lenses = [
-      { key: 'skeptical', name: 'Skeptical', prompt: data.prompts.skeptical },
-      { key: 'contrarian', name: 'Contrarian', prompt: data.prompts.contrarian },
-      { key: 'optimistic', name: 'Optimistic', prompt: data.prompts.optimistic },
-      { key: 'cfo', name: 'CFO', prompt: data.prompts.cfo }
-    ]
-
-    for (let i = 0; i < lenses.length; i++) {
-      const lens = lenses[i]
-      
-      setLensResults(prev => prev.map((result, index) => 
-        index === i 
-          ? { ...result, status: "running" }
-          : result
-      ))
-
-      try {
-        const response = await fetch('/functions/v1/azure-openai-analysis', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            companyName: data.companyName,
-            lens: lens.name,
-            prompt: lens.prompt,
-            files: data.files.map(f => f.name) // In a real implementation, you'd process file content
-          })
-        })
-
-        const result = await response.json()
-        
-        if (result.success) {
-          setLensResults(prev => prev.map((lensResult, index) => 
-            index === i 
-              ? { ...lensResult, status: "completed", fullAnalysis: result.analysis }
-              : lensResult
-          ))
-          
-          toast({
-            title: `${lens.name} Analysis Complete`,
-            description: `Analysis generated successfully`
-          })
-        } else {
-          throw new Error(result.error)
-        }
-      } catch (error) {
-        console.error(`Error analyzing ${lens.name}:`, error)
-        setLensResults(prev => prev.map((lensResult, index) => 
-          index === i 
-            ? { ...lensResult, status: "completed", fullAnalysis: `Error: ${error.message}` }
-            : lensResult
-        ))
-        
-        toast({
-          title: `${lens.name} Analysis Failed`,
-          description: `Error: ${error.message}`,
-          variant: "destructive"
-        })
-      }
+    // Convert the data to match our expected format
+    const analysisData = {
+      companyName: data.companyName,
+      targetValuation: parseInt(data.targetValuation) || 0,
+      sector: 'Technology', // Default value
+      stage: 'Series A', // Default value
+      location: 'Latin America', // Default value
+      description: 'Technology company'
     }
     
-    setIsAnalyzing(false)
-    toast({
-      title: "Analysis Complete",
-      description: "All 4 lenses have completed their evaluation"
-    })
+    setCurrentAnalysis(analysisData)
+    
+    try {
+      // Build the unified prompt for all four lenses
+      const unifiedPrompt = `
+# Investment Analysis for ${data.companyName}
+
+## Company Information
+- Company Name: ${data.companyName}
+- Target Valuation: $${data.targetValuation}M
+- Sector: Technology
+- Stage: Series A
+- Location: Latin America
+
+## Analysis Requirements
+Please provide a comprehensive investment analysis using the following four lenses:
+
+### Skeptical Lens
+${LENS_PREVIEWS.skeptical}
+
+### Contrarian Lens
+${LENS_PREVIEWS.contrarian}
+
+### Optimistic Lens
+${LENS_PREVIEWS.optimistic}
+
+### CFO Lens
+${LENS_PREVIEWS.cfo}
+
+## Output Format
+For each lens, provide a structured analysis following the lens-specific requirements.
+Conclude with an overall investment recommendation that synthesizes insights from all four perspectives.
+`;
+      
+      // Use Zapier webhook integration to run the analysis
+      await runZapierAnalysis(
+        data.companyName,
+        unifiedPrompt,
+        'Technology', // Default sector
+        'Series A',   // Default stage
+        'Latin America', // Default location
+        data.files    // Pass uploaded files
+      );
+      
+      } catch (error) {
+      console.error('Analysis failed:', error)
+      setIsAnalyzing(false)
+      // Set error message to be displayed
+      setDeepResearchResult(error instanceof Error ? error.message : 'Analysis failed. Please try again.')
+      setIsAnalysisComplete(false)
+    }
   }
 
-  const isAnalysisComplete = lensResults.every(r => r.status === "completed")
+  // Handle deep research completion
+  const handleDeepResearchComplete = (analysis: string) => {
+    setDeepResearchResult(analysis)
+    setIsAnalysisComplete(true)
+  }
   
   return (
-    <div className="min-h-screen bg-gradient-bg">
-      <div className="container mx-auto py-8 px-4 space-y-8">
-        {/* Header */}
-        <div className="text-center space-y-4">
-          <div className="flex items-center justify-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-primary flex items-center justify-center shadow-lg">
-              <Brain className="w-7 h-7 text-white" />
+    <div className="min-h-screen" style={{ background: 'var(--gradient-bg)' }}>
+      
+      {/* Apple-style Toolbar */}
+      <div className="apple-toolbar">
+        <div className="flex items-center space-x-2">
+          <Brain className="h-6 w-6 text-primary" />
+          <div className="apple-toolbar-title">Lens Navigator</div>
             </div>
-            <div className="text-left">
-              <h1 className="text-3xl md:text-4xl font-bold text-foreground">
-                AI Investment Committee
-              </h1>
-              <p className="text-lg text-muted-foreground">4-Lens Decision Engine</p>
-            </div>
-          </div>
-          
-          <div className="flex items-center justify-center gap-8 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <Target className="w-4 h-4" />
-              <span>Pre-seed to Series A</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4" />
-              <span>7-10x Target Returns</span>
-            </div>
-          </div>
+        <div className="flex-1"></div>
+        <button 
+          className="apple-toolbar-button" 
+          onClick={() => {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+          }}
+          aria-label="Toggle dark mode"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
         </div>
 
-        {/* Main Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Left Column - Form & Metrics */}
-          <div className="lg:col-span-1 space-y-6">
-            <FundMetrics />
-            
-            {!currentAnalysis && (
-              <Card className="shadow-sm">
-                <CardHeader>
-                  <CardTitle className="text-lg">How It Works</CardTitle>
+            <div className="container mx-auto px-6 py-8">
+        {/* Header - Removed as requested */}
+
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Left Sidebar */}
+          <div className="lg:col-span-1 space-y-6" style={{ minWidth: '320px' }}>
+            {/* Company Info Card */}
+            {currentAnalysis && (
+              <Card className="apple-card sticky top-8">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg flex items-center space-x-2">
+                    <Target className="h-5 w-5 text-primary" />
+                    <span>{currentAnalysis.companyName}</span>
+                  </CardTitle>
+                  <CardDescription>Investment Analysis</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-3 text-sm">
-                  <div className="flex gap-3">
-                    <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">1</div>
-                    <div>Upload pitch deck or financial model</div>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Target Valuation</span>
+                    <Badge className="apple-badge bg-secondary font-mono">
+                      ${currentAnalysis.targetValuation}M
+                    </Badge>
                   </div>
-                  <div className="flex gap-3">
-                    <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">2</div>
-                    <div>AI analyzes through 4 distinct lenses</div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Sector</span>
+                    <Badge className="apple-badge">{currentAnalysis.sector}</Badge>
                   </div>
-                  <div className="flex gap-3">
-                    <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">3</div>
-                    <div>Get structured IC recommendation</div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Stage</span>
+                    <Badge className="apple-badge">{currentAnalysis.stage}</Badge>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Location</span>
+                    <Badge className="apple-badge">{currentAnalysis.location}</Badge>
                   </div>
                 </CardContent>
               </Card>
             )}
+
+            {/* 4-Lens Framework - Apple Style */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              style={{ minWidth: '300px', width: '100%' }}
+            >
+              <AppleBackgroundExtension 
+                className="rounded-xl"
+                style={{ 
+                  backgroundColor: 'rgba(250, 250, 252, 0.85)',
+                  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05), 0 4px 20px rgba(0, 0, 0, 0.08)',
+                  border: '1px solid rgba(0, 0, 0, 0.06)',
+                  ...(document.documentElement.classList.contains('dark') ? {
+                    backgroundColor: 'rgba(28, 28, 30, 0.85)',
+                    border: '1px solid rgba(70, 70, 80, 0.3)',
+                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1), 0 4px 20px rgba(0, 0, 0, 0.2)'
+                  } : {})
+                }}
+                color={document.documentElement.classList.contains('dark') ? 
+                  'rgba(50, 120, 255, 0.3)' : 'rgba(0, 122, 255, 0.2)'}
+                intensity={0.3}
+                mirrorBackground={true}
+              >
+              {/* Header with Apple-style typography */}
+              <div 
+                className="flex items-center justify-center py-4 px-5 border-b dark:border-[rgba(70,70,80,0.3)]"
+                style={{ borderColor: 'rgba(0, 0, 0, 0.06)' }}
+              >
+                <h3 
+                  className="dark:text-[rgba(255,255,255,0.9)]"
+                  style={{ 
+                    fontFamily: "'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif",
+                    fontSize: '17px',
+                    fontWeight: 600,
+                    letterSpacing: '-0.022em',
+                    color: 'rgba(0, 0, 0, 0.9)',
+                    margin: 0
+                  }}
+                >
+                  4-Lens Framework
+                </h3>
+              </div>
+              
+              {/* Content with Apple-style lens items */}
+              <div className="p-4">
+                <LensItem
+                  title="Skeptical"
+                  description="Risk & Red Flags"
+                  icon={Eye}
+                  colorClass="bg-destructive/10"
+                  previewContent={LENS_PREVIEWS.skeptical}
+                />
+                
+                <LensItem
+                  title="Contrarian"
+                  description="Hidden Insights"
+                  icon={TrendingUpIcon}
+                  colorClass="bg-warning/10"
+                  previewContent={LENS_PREVIEWS.contrarian}
+                />
+                
+                <LensItem
+                  title="Optimistic"
+                  description="Upside Potential"
+                  icon={Zap}
+                  colorClass="bg-success/10"
+                  previewContent={LENS_PREVIEWS.optimistic}
+                />
+                
+                <LensItem
+                  title="CFO"
+                  description="Unit Economics"
+                  icon={Calculator}
+                  colorClass="bg-primary/10"
+                  previewContent={LENS_PREVIEWS.cfo}
+                />
+              </div>
+              </AppleBackgroundExtension>
+            </motion.div>
           </div>
 
-          {/* Right Column - Analysis */}
-          <div className="lg:col-span-3 space-y-6">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
             {!currentAnalysis ? (
-              <AnalysisForm onSubmit={runAnalysis} isLoading={isAnalyzing} />
+              <div className="flex flex-col items-center justify-center">
+                <BackgroundExtensionCard className="w-full max-w-3xl">
+                  <div className="pt-6 pb-6 text-center">
+                    <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+                      <Brain className="h-12 w-12 text-primary" />
+                    </div>
+                    <h2 className="apple-heading-2 mb-3">
+                      Start Your Investment Analysis
+                    </h2>
+                    <p className="text-muted-foreground mb-8 max-w-md mx-auto">
+                      Enter company details to begin a comprehensive 4-lens deep research analysis using OpenAI's advanced AI models.
+                    </p>
+                    <AnalysisForm onSubmit={runUnifiedAnalysis} isLoading={isAnalyzing} />
+                  </div>
+                </BackgroundExtensionCard>
+              </div>
             ) : (
               <>
-                <LensAnalysis results={lensResults} isLoading={isAnalyzing} />
+                {/* Analysis Status */}
+                <BackgroundExtensionCard>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center">
+                        {isAnalysisComplete ? (
+                          <div className="w-8 h-8 rounded-full bg-success/20 flex items-center justify-center">
+                            <CheckCircle className="h-5 w-5 text-success" />
+                          </div>
+                        ) : isAnalyzing ? (
+                          <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
+                            <AlertCircle className="h-5 w-5 text-primary animate-pulse" />
+                          </div>
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-destructive/20 flex items-center justify-center">
+                            <XCircle className="h-5 w-5 text-destructive" />
+                          </div>
+                        )}
+                      </div>
+                      <span className="font-medium" style={{ letterSpacing: '-0.01em' }}>
+                        {isAnalysisComplete ? 'Analysis Complete' : isAnalyzing ? 'Analysis in Progress' : 'Analysis Failed'}
+                      </span>
+                    </div>
+                    <div style={{ 
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      borderRadius: '9999px',
+                      padding: '0.25rem 0.625rem',
+                      fontSize: '0.75rem',
+                      fontWeight: '500',
+                      letterSpacing: '-0.01em',
+                      background: isAnalysisComplete ? 'hsl(var(--success))' : 
+                                isAnalyzing ? 'hsl(var(--primary))' : 
+                                'hsl(var(--destructive))',
+                      color: 'white'
+                    }}>
+                      {isAnalysisComplete ? 'Ready' : isAnalyzing ? 'Processing' : 'Error'}
+                    </div>
+                  </div>
+                </BackgroundExtensionCard>
+
+                {/* Analysis Progress */}
+                {isAnalyzing && !isAnalysisComplete && !deepResearchResult && (
+                  <BackgroundExtensionCard>
+                    <div className="space-y-6">
+                      <div className="flex flex-col items-center justify-center space-y-2">
+                        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                          <div className="animate-spin rounded-full h-10 w-10 border-2 border-primary border-t-transparent"></div>
+                        </div>
+                        <span className="font-medium text-lg mt-2" style={{ letterSpacing: '-0.01em' }}>
+                          4-Lens Analysis in Progress
+                        </span>
+                      </div>
+                      <div style={{
+                        width: '100%',
+                        maxWidth: '400px',
+                        height: '6px',
+                        borderRadius: '9999px',
+                        background: 'rgba(var(--secondary), 0.2)',
+                        overflow: 'hidden',
+                        margin: '0 auto'
+                      }}>
+                        <div className="h-full bg-primary rounded-full animate-pulse" style={{ width: '60%' }}></div>
+                      </div>
+                      <p className="text-center text-muted-foreground" style={{ letterSpacing: '-0.01em' }}>
+                        Analyzing <span className="font-medium">{currentAnalysis.companyName}</span> through all four lenses. This may take a few minutes.
+                      </p>
+                    </div>
+                  </BackgroundExtensionCard>
+                )}
                 
-                {isAnalysisComplete && (
-                  <ICReport
+                {/* Analysis Error */}
+                {deepResearchResult && !isAnalysisComplete && (
+                  <BackgroundExtensionCard>
+                    <div className="space-y-6">
+                      <div className="flex flex-col items-center justify-center space-y-2">
+                        <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+                          <XCircle className="h-8 w-8 text-destructive" />
+                        </div>
+                        <span className="font-medium text-lg mt-2" style={{ letterSpacing: '-0.01em' }}>
+                          Analysis Failed
+                        </span>
+                      </div>
+                      <div style={{
+                        width: '100%',
+                        maxWidth: '400px',
+                        margin: '0 auto',
+                        padding: '1rem',
+                        borderRadius: '12px',
+                        background: 'rgba(var(--secondary), 0.2)',
+                        backdropFilter: 'blur(5px)'
+                      }}>
+                        <p className="text-center text-destructive" style={{ letterSpacing: '-0.01em' }}>
+                          {deepResearchResult}
+                        </p>
+                      </div>
+                      <div className="flex justify-center">
+                        <button 
+                          className="apple-button-filled"
+                          onClick={() => {
+                            setCurrentAnalysis(null);
+                            setDeepResearchResult(null);
+                            setIsAnalyzing(false);
+                          }}
+                          style={{
+                            background: 'hsl(var(--primary))',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '8px 16px',
+                            fontWeight: '500',
+                            letterSpacing: '-0.01em',
+                            fontSize: '0.875rem'
+                          }}
+                        >
+                          Start Over
+                        </button>
+                      </div>
+                    </div>
+                  </BackgroundExtensionCard>
+                )}
+
+                {/* Deep Research Report */}
+                {isAnalysisComplete && deepResearchResult && (
+                  <DeepResearchReport
                     companyName={currentAnalysis.companyName}
-                    targetValuation={currentAnalysis.targetValuation}
-                    results={lensResults}
-                    consensusSensitivity="Prove cost-saving impact is repeatable and scalable beyond initial clients"
-                    actionItem="Pass at current $40M post unless cost outcomes are proven. Revisit with client cohort validation."
+                    targetValuation={currentAnalysis.targetValuation.toString()}
+                    analysis={deepResearchResult}
                   />
                 )}
+                
+                {/* Hidden DeepResearchAnalysis - Only used for processing */}
+                <div className="hidden">
+                  <DeepResearchAnalysis 
+                    companyName={currentAnalysis.companyName}
+                    onComplete={handleDeepResearchComplete}
+                  />
+                </div>
               </>
             )}
           </div>
         </div>
       </div>
     </div>
-  );
-};
+  )
+}
 
-export default Index;
+export default Index
